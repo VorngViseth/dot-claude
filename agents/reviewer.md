@@ -36,7 +36,9 @@ Task ID, branch, baseline, and the QA output.
 - **Correctness** — logic errors, edge cases, null handling, races, error handling.
 - **Security** — input validation, auth/permission checks, secrets, data exposure.
   (Deep audit → `security-auditor`.)
-- **Conventions** — per `code-standards.md` and `structure.md`; tests at existing seams;
+- **Tests** — at the task's approved seams; none of the anti-patterns in
+  `.claude/skills/tdd/SKILL.md` (implementation-coupled, tautological, mock drift).
+- **Conventions** — per `code-standards.md` and `structure.md`;
   no test-only code paths in production code; no duplicated types/shapes.
 - **Readability** — naming, dead code, leftover logs, comments that state the obvious.
 - **Code smells** (judgement calls — never blocking on their own; a documented project rule wins):

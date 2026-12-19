@@ -15,9 +15,11 @@ one task at a time, with you approving the important steps.
 6. [What's in the folder](#6-whats-in-the-folder)
 7. [Commands](#7-commands)
 8. [Agents](#8-agents)
-9. [Rules that keep it safe](#9-rules-that-keep-it-safe)
-10. [Customizing](#10-customizing)
-11. [Troubleshooting](#11-troubleshooting)
+9. [Skills](#9-skills)
+10. [Rules that keep it safe](#10-rules-that-keep-it-safe)
+11. [Customizing](#11-customizing)
+12. [Troubleshooting](#12-troubleshooting)
+13. [Credits](#13-credits)
 
 ---
 
@@ -82,7 +84,7 @@ Now teammates and future sessions all share the same rules.
 | # | You type | What Claude does | Waits for you? |
 |---|---|---|---|
 | 1 | `/start` | Reads the last handoff and the task list, checks git, suggests next step | ✅ confirm today's goal |
-| 2 | `/plan <goal>` | Architect agent splits the goal into tasks with "done when…" criteria | ✅ approve the tasks |
+| 2 | `/plan <goal>` | Grills you on open design questions (if any), then the architect splits the goal into tasks with "done when…" criteria and test seams | ✅ answer questions, approve tasks + seams |
 | 3 | `/run T-001` | Builds → verifies → reviews → fixes, automatically | ✅ "Push and open PR?" |
 | 4 | `yes` | Pushes the branch and opens a PR | — |
 | 5 | *(you)* | Review and merge the PR on GitHub, then tell Claude "merged" | — |
@@ -104,11 +106,21 @@ Claude: Last session finished T-004 (profile page). Tests: 42 passing.
         Nothing in progress. Next up: none planned. What's today's goal?
 
 You:    /plan add login with email and password
-Claude: (architect agent plans)
-        T-005  Login API endpoint         — done when: valid creds → 200 + token; bad → 401
-        T-006  Login form UI              — done when: form submits, shows errors, redirects
-        T-007  Protect /dashboard route   — done when: logged-out users redirected to /login
-        Needs your approval: add dependency `bcrypt`. Approve?
+Claude: (grilling — round 1)
+        ❓ Q1 Sessions: JWT in an httpOnly cookie or server sessions?   ➡️ httpOnly cookie
+        ❓ Q2 Lockout after failed attempts?                           ➡️ yes, 5 tries / 15 min
+You:    yes to both
+Claude: (round 2 — questions that depended on Q1) … frontier empty. Agreed?
+You:    agreed
+Claude: (architect agent plans — thin end-to-end slices)
+        T-005  Login works end to end (API + form + test)
+               done when: valid creds → dashboard; bad creds → error shown
+               seams: POST /login · LoginForm rendered output
+        T-006  Lockout after 5 failures
+               seams: POST /login
+        T-007  Protect /dashboard route
+               seams: route guard → redirect
+        Needs your approval: add dependency `bcrypt`. Approve tasks, seams, and bcrypt?
 
 You:    yes, approved
 Claude: Saved to state/tasks.md. Start with /run T-005?
@@ -135,28 +147,168 @@ Claude: Handoff written. T-005, T-006 done; T-007 next.
 
 ## 5. How it works
 
-### Two loops
+### Flows
+
+Legend: `⏸` = Claude stops and waits for you · `[agent]` = a subagent does this step ·
+everything else is the main session.
+
+#### The big picture — one session
+
+```
+/start ──► /plan <goal> ──► /run T-001 ──► merge PR ──► /run T-002 ──► … ──► /handoff
+  ⏸            ⏸               ⏸                           ⏸                    │
+confirm     approve         push/PR?                     push/PR?               ▼
+ goal        tasks                                                    (bad session? /retro)
+```
+
+#### `/start` — where are we?
+
+```
+/start
+  │
+  ├─ read  state/handoff.md, state/tasks.md, docs/facts.md
+  ├─ run   git status · git branch · git log · gh pr list
+  ├─ compare git/PRs with state/ ── mismatch? → list it (never silently "fix" docs/)
+  ├─ report: last session · in progress · blockers · suggested next step
+  └─ ⏸ "What's today's goal?"
+```
+
+#### `/plan <goal>` — from idea to approved tasks
+
+```
+/plan add login with email and password
+  │
+  ├─ 1. Is the goal clear and small?
+  │       yes ─────────────────────────────────────────────┐
+  │       no  → GRILLING (skill, main session)              │
+  │              ┌─► ask every question answerable now,     │
+  │              │   each with a recommended answer         │
+  │              │   (facts: Claude looks them up itself)   │
+  │              │ ⏸ you answer                             │
+  │              └── more open questions? ── yes ──┘        │
+  │                          │ no                           │
+  │                          ⏸ "Agreed?"                    │
+  │                          ▼                              │
+  ├─ 2. [architect] ◄───────────────────────────────────────┘
+  │        • thin end-to-end tasks (each works on its own)
+  │        • acceptance criteria ("done when…")
+  │        • proposed test seams per task
+  │        • risks, things needing approval (deps, schema, deletions)
+  │
+  ├─ 3. ⏸ you approve / edit tasks AND seams
+  ├─ 4. save to state/tasks.md · draft decisions.md entries ⏸ approve
+  └─ 5. "Start with /run T-001?"
+```
+
+#### `/run <task>` — build one task until it's right
 
 ```
 /run T-001
   │
-  ├─ 1. Record baseline (typecheck / lint / test counts)
-  ├─ 2. developer      builds the task on its own branch, with tests, commits
-  ├─ 3. qa-verifier    reruns every check itself, compares to baseline ── FAIL ─┐
-  ├─ 4. reviewer       judges the code (+ security-auditor if sensitive) ─ CHANGES ─┤
-  │          ▲                                                                   │
-  │          └──────────── developer fixes ◄─────────────────────────────────────┘
-  │                        INNER LOOP: automatic, max 3 rounds, then asks you
+  ├─ 1. checks: task has acceptance + seams? git clean?
+  │      record BASELINE (typecheck · lint · test counts) → state/tasks.md
+  │      create branch  feat/t001-<slug>
   │
-  └─ 5. All pass → asks you "Push and open PR?" → STOPS
-
-OUTER LOOP (task → task): manual. You type /run for each task.
+  ├─ 2. [developer]  test-first at the approved seams (tdd skill)
+  │       red test → code → green → repeat · commits · never pushes
+  │       BLOCKED? ──► ⏸ tells you why, stops
+  │
+  ├─ 3. [qa-verifier]  reruns typecheck · lint · tests · diff check
+  │       compares with baseline · checks every acceptance criterion
+  │       FAIL ──────────────────────────────────────────┐
+  │                                                      │
+  ├─ 4. [reviewer] (+ [security-auditor] if sensitive)   │
+  │       plan compliance + code quality + test quality  │
+  │       CHANGES REQUESTED ─────────────────────────────┤
+  │                                                      ▼
+  │                      [developer] fixes ──► back to step 3
+  │                      ── automatic, max 3 rounds ──
+  │                      round 4 → ⏸ stops, shows you the last report
+  │
+  ├─ 5. QA PASS + APPROVE → short report
+  │      ⏸ "Push feat/t001-… and open a PR to main?"
+  │
+  ├─ 6. yes → git push · gh pr create · confirm it worked
+  └─ 7. task → "In review (PR #)" · follow-ups added as new tasks · STOP
 ```
 
-- **Inner loop is automatic.** Building, checking, reviewing, and fixing happen without you.
-- **Outer loop is manual on purpose.** You check each finished piece before the next one
-  builds on top of it. One task = one branch = one PR you can actually review.
+- **The fix loop (steps 3–4) is automatic.** Building, checking, reviewing, and fixing
+  happen without you, up to 3 rounds.
+- **Task to task is manual on purpose.** You check each finished piece before the next
+  one builds on top of it. One task = one branch = one PR you can actually review.
 - **It does not build a whole product unattended.** You stay in charge between tasks.
+
+#### After the PR
+
+```
+you review + merge the PR on GitHub
+  │
+  └─ tell Claude "merged" (or run /status)
+        ├─ task → Done in state/tasks.md
+        ├─ docs changed? → [docs-writer] syncs architecture.md / structure.md
+        └─ next: /run T-002
+```
+
+#### Fixing a bug (just describe it)
+
+```
+"login fails when the email has uppercase letters"
+  │
+  ├─ [tester]    write a test that FAILS because of the bug
+  ├─ [debugger]  find the root cause, with evidence   (if not obvious)
+  ├─ [developer] smallest fix → the failing test now passes
+  ├─ [qa-verifier] → [reviewer]   (same loop as /run)
+  └─ ⏸ "Push and open PR?"
+```
+
+#### `/review` — review changes outside `/run`
+
+```
+/review [scope]
+  ├─ [reviewer] on git diff (+ untracked files)
+  ├─ show verdict + must-fix list
+  ├─ ⏸ "Send the must-fixes to the developer?"
+  └─ "docs to update" → added as tasks
+```
+
+#### `/status` — quick check
+
+```
+/status
+  ├─ read state/tasks.md · git status · branches · gh pr list
+  ├─ PR merged/closed but tasks.md not updated? → update it
+  └─ ≤10 lines: in progress · waiting on you · blocked · next
+```
+
+#### `/handoff` — end of session
+
+```
+/handoff
+  ├─ state/tasks.md   → move done tasks, add follow-ups and open questions
+  ├─ state/handoff.md → rewrite: what got done · exact stopping point · next steps · gotchas
+  ├─ new stable fact?   → ⏸ propose for docs/facts.md
+  ├─ decision made?     → make sure it's in docs/decisions.md
+  ├─ git status → warn about uncommitted work
+  └─ rough session? → suggest /retro
+```
+
+#### `/retro` — improve the setup itself
+
+```
+/retro
+  ├─ read handoff gotchas · blocked tasks · fix rounds · the session
+  ├─ look for: missing checks · unclear rules · agents that missed steps ·
+  │            bloated CLAUDE.md · slow file-finding · missing info
+  ├─ ⏸ ranked list of fixes, each with the exact file and change
+  └─ you approve → Claude edits code-standards / agents / commands / checks
+```
+
+#### `/grilling` — stress-test any idea
+
+```
+/grilling should we switch from REST to GraphQL?
+  └─ same question rounds as in /plan, but stops at "agreed" — no tasks created
+```
 
 ### The main session is the project manager
 You talk to the main Claude session. It reads the plan, hands each job to the right
@@ -209,6 +361,13 @@ When sources conflict, `CLAUDE.md` says which wins — and the agent asks you ra
 │   ├── architect.md  developer.md  tester.md  qa-verifier.md
 │   └── reviewer.md   security-auditor.md  debugger.md  docs-writer.md
 │
+├── skills/              ← how-to guides agents follow (adapted from mattpocock/skills)
+│   ├── grilling/        ← design interview, start of /plan
+│   ├── tdd/             ← test-first at agreed seams (+ tests.md, mocking.md)
+│   ├── retro/           ← improve this setup after a session
+│   ├── writing-for-agents/ ← how to write CLAUDE.md, agents, skills
+│   └── THIRD-PARTY-NOTICES.md ← license + credit
+│
 └── commands/            ← slash commands
     ├── start.md  status.md  plan.md  run.md  review.md  handoff.md
 ```
@@ -228,6 +387,8 @@ you approve. `state/` is *what's happening now* — Claude updates it freely.
 | `/status` | Any time | ≤10 lines: in flight, waiting on you, blocked, next |
 | `/review [scope]` | Reviewing changes outside `/run` | Reviewer verdict + must-fix list |
 | `/handoff [notes]` | End of every session | Updated `tasks.md` + `handoff.md` |
+| `/grilling` | Any time you want an idea stress-tested | Rounds of questions until the design is settled |
+| `/retro` | After a session that went badly | Ranked list of fixes to this setup (you approve each) |
 
 You can also just talk normally — "fix the typo in the header" works without any command.
 Small, obvious fixes don't need the full pipeline.
@@ -256,7 +417,32 @@ You can call any agent directly: *"use the debugger agent on this error: …"*
 
 ---
 
-## 9. Rules that keep it safe
+## 9. Skills
+
+Agents are **who** does the work. Skills are **how** to do a kind of work well — reusable
+guides an agent reads before it starts. They live in `skills/`, one folder each.
+
+| Skill | What it does | Used by | When |
+|---|---|---|---|
+| `grilling` | Interviews you in rounds: asks every question that can be answered *now*, each with a recommended answer; looks facts up itself and only asks you for decisions | Main session | Start of `/plan` when the goal is unclear; `/grilling` any time |
+| `tdd` | Test-first: one failing test → just enough code → repeat, only at agreed seams; lists the test anti-patterns to avoid | developer, tester, reviewer | Every task in `/run` |
+| `retro` | Reviews a session and proposes fixes to the setup: missing checks, unclear rules, agents that missed steps | Main session | `/retro` after a rough session |
+| `writing-for-agents` | Style guide for files agents read (CLAUDE.md, agents, skills) | Main session, retro | Whenever you edit `.claude/` |
+
+**A seam** is a public interface where a test checks behavior from the outside — an API
+endpoint, a component's rendered output, a function's return value. Tests at seams survive
+refactors; tests of internals break every time the code is reorganized.
+
+### Optional skills (not included)
+From the same source, add per project if needed: `codebase-design` (vocabulary for module
+design — `tdd` uses it when installed) and `improve-codebase-architecture` (scans for refactor
+opportunities). Others (`code-review`, `implement`, `to-spec`, `to-tickets`, `domain-modeling`,
+`grill-with-docs`) are left out on purpose: they duplicate the agents/commands here or write
+to their own files instead of `docs/` and `state/`.
+
+---
+
+## 10. Rules that keep it safe
 
 Claude will **never**, without your explicit yes:
 - push, open a PR, or merge
@@ -271,7 +457,7 @@ When facts are missing or two files disagree, Claude **stops and asks** instead 
 
 ---
 
-## 10. Customizing
+## 11. Customizing
 
 - **New agent** (e.g. `devops`, `data`, `frontend-dev`): copy `agents/reviewer.md`, change
   `name`, `description`, `tools`, and the job. The `description` decides when it gets used.
@@ -281,12 +467,14 @@ When facts are missing or two files disagree, Claude **stops and asks** instead 
   to the map in `CLAUDE.md`.
 - **Repo also has `AGENTS.md`** (for other AI tools): keep commands/conventions there and
   let `CLAUDE.md` point to it — don't copy facts into both.
+- **New skill:** add `skills/<name>/SKILL.md` with `name` and `description` frontmatter. Use
+  `/writing-for-agents` for guidance. Point it at this template's files, not its own copies.
 - **Personal settings** you don't want to share: put them in `.claude/settings.local.json`
   (add it to `.gitignore`).
 
 ---
 
-## 11. Troubleshooting
+## 12. Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -297,3 +485,24 @@ When facts are missing or two files disagree, Claude **stops and asks** instead 
 | Claude keeps asking permission for a safe command | Add it to `allow` in `settings.json`. |
 | Next session doesn't know what happened | You skipped `/handoff`. Run `/start` and tell it what changed. |
 | Docs out of date with the code | Ask: *"use the docs-writer agent to sync docs with the code."* |
+| Developer reports BLOCKED: "no seams" | The task changes behavior but has no approved seams. Add **Seams:** to the task in `state/tasks.md` (or re-run `/plan`). |
+| `/plan` asks too many questions | Say "skip grilling" for small, clear goals. |
+
+---
+
+## 13. Credits
+
+The skills `grilling`, `tdd`, `retro`, and `writing-for-agents` are adapted from
+**[mattpocock/skills](https://github.com/mattpocock/skills)** by Matt Pocock, MIT License
+(upstream commit `0cf239c`):
+
+- grilling — https://github.com/mattpocock/skills/tree/0cf239c83ccd814b53e8d526dd7bef0e9a49aca3/skills/productivity/grilling
+- tdd — https://github.com/mattpocock/skills/tree/0cf239c83ccd814b53e8d526dd7bef0e9a49aca3/skills/engineering/tdd
+- retro — https://github.com/mattpocock/skills/tree/0cf239c83ccd814b53e8d526dd7bef0e9a49aca3/skills/engineering/retro
+- writing-for-agents — https://github.com/mattpocock/skills/tree/0cf239c83ccd814b53e8d526dd7bef0e9a49aca3/skills/productivity/writing-for-agents
+
+Each skill's `SKILL.md` names its source and lists what was changed for this template.
+The full license is in `skills/THIRD-PARTY-NOTICES.md`.
+
+The independent QA step, baseline counts, and two-axis review were adapted from the
+TvNa-Prototype project's `.claude` setup.

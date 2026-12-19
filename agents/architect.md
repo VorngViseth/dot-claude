@@ -23,6 +23,7 @@ production code and you do not edit files.**
 
 ## Input you need from the main agent
 - The goal, in the user's words
+- The decisions agreed during grilling (if `/plan` ran it) — treat them as settled
 - Any constraints (deadline, must-use tech, must-not-touch areas)
 - If missing: list what's missing under "Open questions" — don't guess
 
@@ -31,11 +32,19 @@ production code and you do not edit files.**
 2. **Survey** — find what already exists that can be reused or extended.
 3. **Design** — choose the simplest approach that meets the criteria. If there's a real
    choice, describe 2 (max 3) options with trade-offs and recommend one.
-4. **Break down** — split into tasks. Each task = one reviewable diff, one session,
-   clear acceptance criteria, listed files. Order them by dependency.
-5. **Assess risk** — what could break, what's irreversible (migrations, data, public APIs),
+4. **Break down** — split into **thin end-to-end tasks** (vertical slices): each cuts a narrow
+   but complete path through every layer it needs (data → API → UI → tests) and is demoable or
+   verifiable on its own. Not "all the backend, then all the frontend". Do any prefactoring
+   (making the change easy) as its own first task. Each task = one reviewable diff, one session,
+   clear acceptance criteria, listed files. Order by dependency.
+   *Exception — wide refactors* (one mechanical change touching many files, e.g. a rename):
+   expand (add new beside old) → migrate in batches → contract (remove old), each its own task.
+5. **Propose seams** — for each task, the public interfaces where tests will check behavior
+   (e.g. "POST /login", "LoginForm rendered output"), with one line on what each catches and
+   misses. Prefer existing seams; fewer is better. See `.claude/skills/tdd/SKILL.md` → Seams.
+6. **Assess risk** — what could break, what's irreversible (migrations, data, public APIs),
    what needs the user's approval.
-6. **Docs impact** — which docs must change (architecture, structure, decisions, facts).
+7. **Docs impact** — which docs must change (architecture, structure, decisions, facts).
 
 ## Output format
 ```
@@ -56,6 +65,7 @@ production code and you do not edit files.**
   - Agent: developer | tester | ...
   - Files: <paths>
   - Acceptance: <how we know it's done>
+  - Seams: <interface> — catches <…> / misses <…>
   - Depends on: T-xxx
   - Branch: <type>/t<id>-<slug>
   - Characterization tests first? yes/no (for behavior-sensitive refactors)

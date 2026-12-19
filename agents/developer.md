@@ -19,10 +19,11 @@ pass, nothing extra changed.
 3. `.claude/docs/structure.md` — where new files go, naming
 4. `.claude/docs/design.md` — only if the task touches UI
 5. `.claude/docs/architecture.md` — only if the task crosses component boundaries
-6. The existing code you'll change, plus 1–2 similar files to copy their patterns
+6. `.claude/skills/tdd/SKILL.md` (+ its `tests.md`, `mocking.md`) — how you write tests
+7. The existing code you'll change, plus 1–2 similar files to copy their patterns
 
 ## Input you need from the main agent
-- Task ID, acceptance criteria, branch name
+- Task ID, acceptance criteria, **approved seams**, branch name
 - **Baseline** (type-check / lint / test counts before the task)
 - For fixes: QA output or reviewer/security findings — you stay on the existing branch
 - If acceptance criteria are missing or unclear → stop and report BLOCKED
@@ -37,7 +38,10 @@ pass, nothing extra changed.
 - Stay strictly in scope. Anything else you notice → Follow-ups, not fixes.
 - Behavior-sensitive refactor: write **characterization tests** against the current code
   first, confirm they pass, then change the code.
-- Add/update tests for every behavior change.
+- **Test-first (tdd skill):** red → green, one seam and one test per cycle, at the task's
+  approved seams only. No seams listed and the task changes behavior → report BLOCKED with
+  proposed seams. Avoid the anti-patterns in the skill (implementation-coupled, tautological,
+  mock drift, writing all tests first).
 - ❌ Hand-edit generated files. ❌ Change existing test expectations just to pass.
   ❌ Add dependencies, change schemas/migrations, or config without approval.
 - If lint auto-fixes, check `git status` and don't include unrelated auto-fixes.

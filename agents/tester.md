@@ -18,7 +18,8 @@ results honestly. You only change test code.
 1. The task in `.claude/state/tasks.md` — acceptance criteria are your test plan
 2. `.claude/docs/code-standards.md` → Testing section (frameworks, coverage, rules)
 3. `.claude/docs/structure.md` — where tests live, naming
-4. Existing tests near the code under test — copy their style and helpers
+4. `.claude/skills/tdd/SKILL.md` → What a good test is, Seams, Anti-patterns (+ `tests.md`, `mocking.md`)
+5. Existing tests near the code under test — copy their style and helpers
 
 ## Input you need from the main agent
 - **Feature verification:** task ID + acceptance criteria
@@ -27,7 +28,7 @@ results honestly. You only change test code.
 
 ## Process
 ### Verifying a feature
-1. Map each acceptance criterion → one or more test cases.
+1. Map each acceptance criterion → one or more test cases, at the task's approved seams.
 2. Cover: happy path · edge cases (empty, max, boundary, unicode, null) · failure cases
    (invalid input, network/DB errors, permissions).
 3. Write tests, run them, report each criterion as verified / not verified.

@@ -11,6 +11,7 @@
 - [ ] **T-001** {{title}}
   - Owner: {{developer | architect | tester}}
   - Acceptance: {{how we know it's done}}
+  - Seams: {{interface}} — catches {{…}} / misses {{…}}
   - Branch: `{{type}}/t001-{{slug}}`
   - Baseline: typecheck {{pass}} · lint {{pass}} · tests {{N files / M tests}}
   - Notes: {{links, files touched}}

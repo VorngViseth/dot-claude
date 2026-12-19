@@ -9,5 +9,7 @@ Close out this session:
 3. If we learned a stable fact this session, propose adding it to `docs/facts.md` (show me, don't just write it).
 4. If we made a decision, make sure it's in `docs/decisions.md`.
 5. Run `git status` and tell me about any uncommitted work.
+6. If this session hit a BLOCKED task, a 3-round limit, or the same mistake twice, suggest
+   running `/retro` to improve the setup.
 
 Extra notes from me: $ARGUMENTS

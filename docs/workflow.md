@@ -8,13 +8,14 @@
 ## The loop
 ```
 1. START    → /start      — read handoff + tasks, reconcile with git, confirm today's goal
-2. PLAN     → /plan <goal> — tasks with acceptance criteria in state/tasks.md (architect for big/unclear work)
+2. PLAN     → /plan <goal> — grilling interview (if unclear) → architect → tasks with acceptance + seams
 3. RUN      → /run <task>  — one task end to end:
                baseline → developer → qa-verifier → reviewer (+ security-auditor)
                ↑______ fix loop, max 3 rounds, then escalate to user ______|
 4. PR       → push + open PR **only after the user says yes**
 5. DONE     → after merge: mark Done, add follow-ups, docs-writer if docs changed
 6. HANDOFF  → /handoff    — before the session ends
+7. RETRO    → /retro      — after a rough session: improve the setup itself
 ```
 `/status` any time for a short summary.
 
@@ -60,8 +61,16 @@ the final results to it — every difference must be explained by the diff.
 - **Bug:** tester (failing test) → debugger → developer → qa-verifier → reviewer
 - **Small change:** developer → qa-verifier → reviewer
 
+## Skills (in `.claude/skills/`)
+| Skill | Used by | When |
+|---|---|---|
+| `grilling` | main session | Start of `/plan` when the goal is unclear; or `/grilling` any time |
+| `tdd` | developer, tester, reviewer | Every task: test-first at approved seams |
+| `retro` | main session | `/retro` after a session that went badly |
+| `writing-for-agents` | main session, retro | Whenever editing `.claude/` files |
+
 ## Definition of Ready (before building)
-- Task has a clear goal and acceptance criteria in `state/tasks.md`
+- Task has a clear goal, acceptance criteria, and **approved seams** in `state/tasks.md`
 - Open questions answered or explicitly assumed (and written down)
 
 ## Definition of Done

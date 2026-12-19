@@ -25,6 +25,7 @@
 | What are we doing now / next? | `state/tasks.md` |
 | Where did the last session stop? | `state/handoff.md` |
 | Who does what? | `agents/*.md` |
+| How to do it well? (design interview, test-first, retros, writing agent docs) | `skills/*/SKILL.md` |
 
 ## 4. Source-of-truth order (when things conflict)
 1. The user's explicit instruction in this session
@@ -55,6 +56,8 @@ If two sources conflict, **stop and flag it** to the user. Do not silently pick 
 - `/run <task>` — one task end to end: build → QA → review → fix loop → PR (on my yes)
 - `/review` — run the reviewer agent on current changes
 - `/handoff` — write the session handoff
+- `/grilling` — stress-test an idea any time (also runs inside `/plan`)
+- `/retro` — review a session and propose improvements to this setup
 
 ## 7. Quick reference (fill per project)
 - Install: `{{cmd}}`
