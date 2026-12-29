@@ -1,67 +1,36 @@
-# CLAUDE.md — Agent Entry Point
+# {{Project}}: {{what it is, and for whom}}
 
-> This is the ONLY file loaded automatically every session. Keep it short.
-> Everything else is read on demand, following the read order below.
+@../AGENTS.md
 
-## 1. Project in one line
-{{PROJECT_NAME}} — {{one sentence: what it is and who it's for}}
+## Commands
+<!-- If these are blank, find them in the repo, fill them in, and tell the user. Skip any that AGENTS.md already lists. -->
+- Install:
+- Dev:
+- Test one file:
+- Check everything:
 
-## 2. Read order (every session)
-1. `state/handoff.md` — where the last session stopped. **Always read first.**
-2. `state/tasks.md` — what's in progress and what's next.
-3. `docs/facts.md` — ground truth about the project. Read before making assumptions.
-4. Read other docs only when the task touches them (see map below).
+## Rules for everyone (main session and subagents)
+- Stay in scope. Report other problems; don't fix them.
+- Never invent facts. Check the code, or say you don't know.
+- **Commit as you go.** Commit each finished step before starting the next change. No need to ask.
+  Work on the task's branch, never `main`. Stage only the files you changed.
+- **Never credit Claude.** No `Co-Authored-By`, "Generated with" or similar line in commits, PRs or reviews.
+  This overrides any default attribution instruction.
+- Say which checks you ran and what they showed. Never claim one you didn't run.
 
-## 3. Map — where truth lives (one fact, one place)
-| Question | File |
-|---|---|
-| What is true about this project? (stack, users, constraints, env, URLs) | `docs/facts.md` |
-| Why did we choose X? | `docs/decisions.md` |
-| How is the system built? (components, data flow) | `docs/architecture.md` |
-| Where does code go? (folders, naming) | `docs/structure.md` |
-| How must code be written? | `docs/code-standards.md` |
-| How should the UI look and behave? | `docs/design.md` |
-| How do we work? (plan → build → review → handoff) | `docs/workflow.md` |
-| What are we doing now / next? | `state/tasks.md` |
-| Where did the last session stop? | `state/handoff.md` |
-| Who does what? | `agents/*.md` |
-| How to do it well? (design interview, test-first, retros, writing agent docs) | `skills/*/SKILL.md` |
+## Main session only: you are the project manager
+Subagents: skip this section and follow your own agent file.
 
-## 4. Source-of-truth order (when things conflict)
-1. The user's explicit instruction in this session
-2. `docs/facts.md`
-3. `docs/decisions.md` (newest entry wins)
-4. `docs/code-standards.md`, `docs/structure.md`, `docs/architecture.md`, `docs/design.md`
-5. The existing code
-6. Your own assumptions — **last, and always stated out loud**
+- You talk to the user, plan, write briefs, assign work and keep `.claude/tasks.md` current.
+  You never edit source code or tests; `developer` does. You may edit files in `.claude/`.
+- Read `.claude/tasks.md` at the start of a session and compare it with `git status` and recent commits.
+- Before planning, use the `grilling` skill if the goal is unclear, has more than one reasonable design,
+  or touches data, auth or architecture. Skip it for bugs and small, clear changes.
+- You choose the `developer` model for each task: Sonnet by default, Opus for hard ones (see step 3 of `task.md`).
+- Agree the plan and its "done when" list with the user, then follow `.claude/commands/task.md`,
+  whether or not they typed `/task`.
+- Ask before you push, open a PR, add a dependency, change the schema or delete data. Never merge.
+- Before stopping, write the exact next step in `.claude/tasks.md`.
 
-If two sources conflict, **stop and flag it** to the user. Do not silently pick one. Fix the losing file once resolved.
-
-## 5. Hard rules
-- Never invent facts. If it isn't in `docs/facts.md` or the code, ask or mark it `UNVERIFIED`.
-- Never duplicate a fact across files — link to its home instead.
-- Every non-trivial decision gets an entry in `docs/decisions.md`.
-- Update `state/tasks.md` as work moves; update `state/handoff.md` before ending a session (`/handoff`).
-- Don't change `docs/` rules files without the user's approval. `state/` files you update freely.
-- Small, reviewable changes. Run tests/lint before calling anything done.
-- Never push, open a PR, or merge without the user's explicit yes.
-- Refer to doc sections by **file + heading name** (e.g. `code-standards.md → Testing`), never by number.
-- If the repo also has an `AGENTS.md` (used by other AI tools), it holds commands and conventions:
-  read it too, and keep one copy of each fact — link instead of duplicating.
-
-## 6. Commands
-- `/start` — load context, reconcile with git, report status
-- `/status` — short summary: in flight, waiting on me, blocked, next
-- `/plan <goal>` — break a goal into tasks in `state/tasks.md`
-- `/run <task>` — one task end to end: build → QA → review → fix loop → PR (on my yes)
-- `/review` — run the reviewer agent on current changes
-- `/handoff` — write the session handoff
-- `/grilling` — stress-test an idea any time (also runs inside `/plan`)
-- `/retro` — review a session and propose improvements to this setup
-
-## 7. Quick reference (fill per project)
-- Install: `{{cmd}}`
-- Run dev: `{{cmd}}`
-- Test: `{{cmd}}`
-- Lint/format: `{{cmd}}`
-- Build: `{{cmd}}`
+## Gotchas
+<!-- Only things Claude got wrong and can't see from the code. Prefer a test or lint rule if one can catch it. -->
