@@ -1,10 +1,10 @@
 ---
 name: grilling
-description: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.
+description: Interview the user to settle open design decisions before planning. Use when a goal is vague, has several reasonable designs, or touches data, auth or architecture, or when the user says "grill me" or wants an idea stress-tested.
 ---
 
 > **Source:** adapted from [`grilling`](https://github.com/mattpocock/skills/tree/0cf239c83ccd814b53e8d526dd7bef0e9a49aca3/skills/productivity/grilling) in [mattpocock/skills](https://github.com/mattpocock/skills) by Matt Pocock (MIT License, see `.claude/skills/THIRD-PARTY-NOTICES.md`). Upstream commit `0cf239c`.
-> **Changes for this template:** none to the method. Runs in the main session (it needs to talk to you), at the start of `/plan`.
+> **Changes for this template:** broader trigger description; checks answers against this setup's files; saves the result to `tasks.md`. Runs in the main session, before planning.
 
 Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
 
@@ -30,6 +30,8 @@ Each round the user answers reshapes the tree: settled decisions push the fronti
 
 Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent with a fresh context window to find it; don't ask the user for anything you could look up yourself. The _decisions_ are the user's: put each to them and wait.
 
-Check every answer against `.claude/docs/facts.md` and `.claude/docs/decisions.md`; if an answer contradicts them, say so.
+Check every answer against the code, the repo's docs and `.claude/tasks.md`; if an answer contradicts them, say so.
 
 The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.
+
+Once they confirm, save the decisions with the task in `.claude/tasks.md` so they reach the developer's brief.

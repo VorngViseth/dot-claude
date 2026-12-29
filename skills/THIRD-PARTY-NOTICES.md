@@ -1,8 +1,8 @@
 # Third-party notices
 
-The skills `grilling`, `tdd`, `retro`, and `writing-for-agents` in this folder are adapted from
+The skill `grilling` in this folder is adapted from
 **mattpocock/skills** — https://github.com/mattpocock/skills (upstream commit `0cf239c`).
-Each skill's `SKILL.md` states its exact source path and what was changed.
+Its `SKILL.md` states the exact source path and what was changed.
 
 ---
 
