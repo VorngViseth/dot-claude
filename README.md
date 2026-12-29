@@ -18,7 +18,7 @@ You need Claude Code and git, plus the [GitHub CLI](https://cli.github.com) (`gh
 folder, move it somewhere safe first.
 
 ```bash
-git clone --depth 1 -b slim https://github.com/VorngViseth/dot-claude.git .claude
+git clone --depth 1 https://github.com/VorngViseth/dot-claude.git .claude
 rm -rf .claude/.git
 ```
 
