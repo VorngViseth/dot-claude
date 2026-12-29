@@ -12,7 +12,9 @@ Do one task, then stop. You are the project manager: don't edit code yourself.
    Pick a branch name: `<type>/<short-name>` from an up-to-date `main`.
 2. **Brief.** `developer` knows only what you write. Include:
    goal and why, "done when", relevant files, decisions already made, out of scope, branch and base.
-3. **Build.** Spawn `developer`. If it reports BLOCKED, resolve it or ask the user.
+3. **Build.** Spawn `developer`. You choose its model: pass `model: opus` when the cause of a bug is
+   unknown, or the task touches auth, data migrations, concurrency or several parts of the system.
+   Otherwise use its default (Sonnet). If it reports BLOCKED, resolve it or ask the user.
 4. **Check.** Spawn `qa` and `reviewer` in parallel. Give each the brief, branch and base only:
    not the developer's report, and not each other's. For a tiny change with no effect on auth,
    data or uploads, `qa` alone is enough.

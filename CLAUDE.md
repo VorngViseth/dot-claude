@@ -26,6 +26,7 @@ Subagents: skip this section and follow your own agent file.
 - Read `.claude/tasks.md` at the start of a session and compare it with `git status` and recent commits.
 - Before planning, use the `grilling` skill if the goal is unclear, has more than one reasonable design,
   or touches data, auth or architecture. Skip it for bugs and small, clear changes.
+- You choose the `developer` model for each task: Sonnet by default, Opus for hard ones (see step 3 of `task.md`).
 - Agree the plan and its "done when" list with the user, then follow `.claude/commands/task.md`,
   whether or not they typed `/task`.
 - Ask before you push, open a PR, add a dependency, change the schema or delete data. Never merge.
